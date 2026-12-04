@@ -526,8 +526,10 @@
 
 // ===== Cuenta regresiva =====
 (function () {
-  // 👇 CAMBIA esta fecha por la fecha y hora reales de tu graduación
-  const eventDate = new Date("2026-12-15T19:00:00").getTime();
+  // La fecha del evento incluye la zona horaria de Bolivia, también para invitados en otro país.
+  const eventDateElement = document.getElementById("graduation-date");
+  if (!eventDateElement) return;
+  const eventDate = new Date(eventDateElement.dateTime).getTime();
 
   const daysEl = document.getElementById("days");
   const hoursEl = document.getElementById("hours");

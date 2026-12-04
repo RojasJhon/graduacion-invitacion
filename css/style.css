@@ -10,6 +10,7 @@
   --font-title: "Playfair Display", serif;
   --font-script: "Great Vibes", cursive;
   --font-body: "Poppins", sans-serif;
+  --portrait-width: clamp(12rem, 28vw, 28rem);
 }
 
 /* ===== Reset básico ===== */
@@ -208,6 +209,89 @@ body {
   display: block;
 }
 
+/* La foto queda fuera del panel animado para conservar su posición al desplazarlo. */
+#panel-datos {
+  padding-inline-end: calc(var(--portrait-width) + 3rem);
+}
+
+.graduate-portrait {
+  display: none;
+  position: fixed;
+  top: 50%;
+  right: 1.5rem;
+  z-index: 10;
+  width: var(--portrait-width);
+  height: min(80vh, 42rem);
+  height: min(80svh, 42rem);
+  margin: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+#panel-datos.active + .graduate-portrait {
+  display: flex;
+  align-items: flex-end;
+}
+
+.graduate-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.3));
+}
+
+.graduate-portrait figcaption {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  #panel-datos {
+    padding-inline-end: 0;
+  }
+
+  /* Retrato de fondo fijo: los datos pasan por encima al deslizar. */
+  .graduate-portrait {
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    transform: none;
+  }
+
+  .graduate-portrait img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    opacity: 0.72;
+    filter: saturate(0.8);
+  }
+
+  .graduate-portrait::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(5, 7, 15, 0.35), rgba(5, 7, 15, 0.52) 48%, rgba(5, 7, 15, 0.9)),
+      linear-gradient(90deg, rgba(7, 10, 28, 0.3), transparent 50%, rgba(7, 10, 28, 0.25));
+  }
+
+  #panel-datos :is(.quote-text, .family-title, .family-card p, .rsvp-title, .rsvp-text, .rsvp-signature) {
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+  }
+
+  .family-card {
+    background: rgba(5, 7, 15, 0.4);
+    border-radius: 14px;
+  }
+}
+
 @keyframes panel-fade-in {
   from {
     opacity: 0;
@@ -307,6 +391,13 @@ body {
   text-transform: uppercase;
   font-size: clamp(0.8rem, 2vw, 1rem);
   color: var(--color-gold-light);
+}
+
+.hero-school {
+  margin: 1rem auto 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-text-muted);
 }
 
 /* ===== Botón "Ver detalles" con degradado de colores animado ===== */
@@ -454,6 +545,48 @@ body {
   letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--color-text-muted);
+}
+
+/* ===== Familia del graduado ===== */
+.family-section {
+  padding: 1rem 1.5rem 4rem;
+  text-align: center;
+}
+
+.family-title {
+  margin-bottom: 2rem;
+  font-family: var(--font-title);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 600;
+  color: var(--color-gold);
+}
+
+.family-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 2rem;
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.family-card {
+  padding: 1.5rem 1rem;
+  border-block: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+.family-card h3 {
+  margin-bottom: 1rem;
+  color: var(--color-gold-light);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.family-card p {
+  font-family: var(--font-title);
+  font-size: 1.125rem;
+  line-height: 1.8;
 }
 
 /* ===== Detalles del evento y mapa ===== */

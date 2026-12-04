@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mi Graduación</title>
+  <title>Graduación de Juan Roman Quispe Pachacute</title>
+  <meta name="description" content="Acompaña a Juan Roman Quispe Pachacute en su graduación de la Unidad Educativa T.H. Yanahuaya, el 5 de diciembre de 2026 a las 14:00." />
 
   <!-- Tipografías de Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,10 +30,11 @@
     <div class="hero-content">
       <p class="hero-eyebrow">Estás invitado a celebrar</p>
       <h1 class="hero-title">Mi Graduación</h1>
-      <p class="hero-name">[Nombre del Graduado/a]</p>
-      <p class="hero-promo">Promoción [Año]</p>
+      <p class="hero-name">Juan Roman Quispe Pachacute</p>
+      <p class="hero-promo">Promoción 2026</p>
+      <p class="hero-school">Unidad Educativa T.H. «Yanahuaya»</p>
 
-      <button id="scroll-cta" class="scroll-cta">Ver detalles ↓</button>
+      <button id="scroll-cta" class="scroll-cta">Ver detalles</button>
     </div>
   </div>
 
@@ -47,7 +49,7 @@
       </div>
 
       <p class="quote-text reveal">
-        “[Escribe aquí tu frase o cita de graduación]”
+        “Con gratitud por cada paso y con ilusión por lo que viene.”
       </p>
 
       <div class="divider reveal">
@@ -79,6 +81,22 @@
       </div>
     </section>
 
+    <section class="family-section" aria-labelledby="family-title">
+      <h2 class="family-title reveal" id="family-title">Junto a quienes me acompañan</h2>
+      <div class="family-grid">
+        <div class="family-card reveal">
+          <h3>Mis padres</h3>
+          <p>Victor Quispe Apaza</p>
+          <p>Marcela Pachacute de Quispe</p>
+        </div>
+        <div class="family-card reveal">
+          <h3>Mis padrinos</h3>
+          <p>Juan Quispe Surco</p>
+          <p>Jessica Cruz de Quispe</p>
+        </div>
+      </div>
+    </section>
+
     <section class="gallery-section">
       <p class="gallery-eyebrow reveal">Momentos</p>
       <h2 class="gallery-title reveal">Galería</h2>
@@ -102,24 +120,24 @@
         <div class="details-card tilt-card reveal">
           <span class="details-icon">📅</span>
           <span class="details-label">Fecha</span>
-          <span class="details-value">[Día, Fecha]</span>
+          <span class="details-value"><time id="graduation-date" datetime="2026-12-05T14:00:00-04:00">Sábado, 5 de diciembre de 2026</time></span>
         </div>
         <div class="details-card tilt-card reveal">
           <span class="details-icon">🕖</span>
           <span class="details-label">Hora</span>
-          <span class="details-value">[Hora del evento]</span>
+          <span class="details-value">14:00 h</span>
         </div>
         <div class="details-card tilt-card reveal">
           <span class="details-icon">📍</span>
           <span class="details-label">Lugar</span>
-          <span class="details-value">[Nombre del lugar]</span>
+          <span class="details-value">Patio de la Unidad Educativa T.H. «Yanahuaya»</span>
         </div>
       </div>
 
       <div class="map-wrapper reveal">
-        <!-- 👇 CAMBIA las coordenadas por la ubicación real de tu evento -->
         <iframe
-          src="https://www.google.com/maps?q=-16.4948698,-68.1562923&z=17&output=embed"
+          title="Buscar la Unidad Educativa T.H. Yanahuaya en Google Maps"
+          src="https://www.google.com/maps?q=Unidad+Educativa+T.H.+Yanahuaya&output=embed"
           width="100%"
           height="100%"
           style="border:0;"
@@ -129,13 +147,12 @@
         </iframe>
       </div>
 
-      <!-- 👇 CAMBIA este link por el link real de Google Maps de tu ubicación -->
       <a
-        href="https://www.google.com/maps?q=-16.4948698,-68.1562923&z=17&hl=es"
+        href="https://www.google.com/maps/search/?api=1&query=Unidad+Educativa+T.H.+Yanahuaya"
         target="_blank"
         rel="noopener"
         class="map-button reveal">
-        📍 Ver ubicación exacta
+        📍 Buscar en Google Maps
       </a>
     </section>
 
@@ -199,10 +216,18 @@
         <p class="rsvp-help">Se abrirá WhatsApp con tu confirmación lista para enviar.</p>
       </form>
 
-      <p class="rsvp-signature reveal">[Nombre del Graduado/a]</p>
+      <p class="rsvp-signature reveal">Juan Roman Quispe Pachacute</p>
     </section>
 
   </div>
+
+  <figure class="graduate-portrait">
+    <figcaption>
+      <span>Promoción 2026</span>
+      <p>Juan Roman Quispe Pachacute</p>
+    </figcaption>
+    <img src="assets/images/graduado.png" alt="Juan Roman Quispe Pachacute con toga y birrete" width="1086" height="1448" decoding="async" />
+  </figure>
 
   <!-- Botón flotante de música de fondo -->
   <button id="music-toggle" class="music-toggle" aria-label="Reproducir música">🎵</button>
