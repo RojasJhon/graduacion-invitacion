@@ -97,21 +97,42 @@
       </div>
     </section>
 
-    <section class="gallery-section">
+    <section class="gallery-section" aria-labelledby="gallery-title">
       <p class="gallery-eyebrow reveal">Momentos</p>
-      <h2 class="gallery-title reveal">Galería</h2>
+      <h2 class="gallery-title reveal" id="gallery-title">Galería</h2>
 
       <div class="gallery-grid">
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-1.svg" alt="Foto 1" width="600" height="600" loading="lazy" decoding="async" /></span></div>
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-2.svg" alt="Foto 2" width="600" height="600" loading="lazy" decoding="async" /></span></div>
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-3.svg" alt="Foto 3" width="600" height="600" loading="lazy" decoding="async" /></span></div>
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-4.svg" alt="Foto 4" width="600" height="600" loading="lazy" decoding="async" /></span></div>
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-5.svg" alt="Foto 5" width="600" height="600" loading="lazy" decoding="async" /></span></div>
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-6.svg" alt="Foto 6" width="600" height="600" loading="lazy" decoding="async" /></span></div>
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-7.svg" alt="Foto 7" width="600" height="600" loading="lazy" decoding="async" /></span></div>
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-8.svg" alt="Foto 8" width="600" height="600" loading="lazy" decoding="async" /></span></div>
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-9.svg" alt="Foto 9" width="600" height="600" loading="lazy" decoding="async" /></span></div>
-        <div class="gallery-item reveal"><span class="gallery-media"><img src="assets/images/foto-10.svg" alt="Foto 10" width="600" height="600" loading="lazy" decoding="async" /></span></div>
+        <!-- Orden de las diez fotos recibidas, de izquierda a derecha y de arriba abajo. -->
+        <div class="gallery-item gallery-item--rotated reveal" data-rotation="-90" style="--photo-background: url('../assets/images/galeria/foto-01.jpg'); --photo-rotation: -90deg;">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-01.jpg" alt="Retrato escolar de la infancia" width="1241" height="1268" loading="lazy" decoding="async" /></span>
+        </div>
+        <div class="gallery-item reveal" style="--photo-background: url('../assets/images/galeria/foto-02.jpg');">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-02.jpg" alt="Compañeros de la promoción reunidos en el aula" width="1600" height="1200" loading="lazy" decoding="async" /></span>
+        </div>
+        <div class="gallery-item reveal" style="--photo-background: url('../assets/images/galeria/foto-03.jpg'); --photo-filter: contrast(1.04);">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-03.jpg" alt="Recuerdo del desfile con las banderas y el estandarte del colegio" width="1600" height="1200" loading="lazy" decoding="async" /></span>
+        </div>
+        <div class="gallery-item reveal" style="--photo-background: url('../assets/images/galeria/foto-04.jpg'); --photo-filter: brightness(0.98) contrast(1.12) saturate(1.03);">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-04.jpg" alt="Dos niños con vestimenta tradicional y la bandera boliviana" width="931" height="1370" loading="lazy" decoding="async" /></span>
+        </div>
+        <div class="gallery-item reveal" style="--photo-background: url('../assets/images/galeria/foto-05.jpg'); --photo-filter: brightness(0.98) contrast(1.1) saturate(1.03);">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-05.jpg" alt="Dos niños abrazados en un mirador de La Paz" width="900" height="1600" loading="lazy" decoding="async" /></span>
+        </div>
+        <div class="gallery-item gallery-item--crop reveal" style="--photo-background: url('../assets/images/galeria/foto-06.jpg'); --photo-position: 50% 100%;">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-06.jpg" alt="Dos personas sentadas en el césped junto a los edificios de la ciudad" width="718" height="1600" loading="lazy" decoding="async" /></span>
+        </div>
+        <div class="gallery-item reveal" style="--photo-background: url('../assets/images/galeria/foto-07.jpg');">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-07.jpg" alt="Dos niños sentados en un mirador con la ciudad al fondo" width="1200" height="1600" loading="lazy" decoding="async" /></span>
+        </div>
+        <div class="gallery-item reveal" style="--photo-background: url('../assets/images/galeria/foto-08.jpg');">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-08.jpg" alt="Dos niños con chaquetas roja y azul frente a las montañas" width="900" height="1600" loading="lazy" decoding="async" /></span>
+        </div>
+        <div class="gallery-item gallery-item--crop reveal" style="--photo-background: url('../assets/images/galeria/foto-09.jpg'); --photo-position: 50% 28%; --photo-zoom: 1.35; --photo-filter: contrast(1.04) saturate(1.03);">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-09.jpg" alt="Una pareja abrazada en un paisaje de montañas" width="1200" height="1600" loading="lazy" decoding="async" /></span>
+        </div>
+        <div class="gallery-item gallery-item--crop reveal" style="--photo-background: url('../assets/images/galeria/foto-10.jpg'); --photo-position: 50% 85%; --photo-zoom: 1.25;">
+          <span class="gallery-media"><img src="assets/images/galeria/foto-10.jpg" alt="Un niño en las escaleras de un mirador de La Paz" width="1200" height="1600" loading="lazy" decoding="async" /></span>
+        </div>
       </div>
     </section>
 

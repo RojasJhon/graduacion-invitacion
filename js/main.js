@@ -330,6 +330,8 @@
     let paused = false;
     let ready = false;
     let resumeTimer = null;
+    let nextPassTimer = null;
+    let direction = 1;
     let touches = 0;
     const pointers = new Set();
     const heldKeys = new Set();
@@ -340,6 +342,7 @@
     function cleanup() {
       cancelled = true;
       clearTimeout(resumeTimer);
+      clearTimeout(nextPassTimer);
       events.abort();
       modalObserver.disconnect();
     }
@@ -368,6 +371,7 @@
     function pause() {
       if (cancelled) return;
       paused = true;
+      clearTimeout(nextPassTimer);
       stopFrame();
       viewTransition?.skipTransition();
       scheduleResume();
@@ -404,6 +408,12 @@
     document.addEventListener("visibilitychange", onVisibility, { signal: events.signal });
     motionPreference.addEventListener("change", onPreference, { signal: events.signal });
     cancelNavigationScroll = interrupt;
+    function nextPass() {
+      frame = null;
+      direction *= -1;
+      // Deja leer el extremo de la página antes de recorrerla en sentido contrario.
+      nextPassTimer = setTimeout(begin, 1800);
+    }
     function begin() {
       ready = true;
       if (paused) return;
@@ -414,17 +424,23 @@
       // Measure after the transition so the panel's entrance transform is finished.
       const start = window.scrollY;
       const limit = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const destination = limit;
+      const destination = direction > 0 ? limit : 0;
       const distance = destination - start;
-      if (motionPreference.matches || Math.abs(distance) < 2) {
+      if (motionPreference.matches || limit < 2) {
         window.scrollTo({ top: destination, behavior: "instant" });
         cleanup();
         return;
       }
-      // Slow guided tour (~140 CSS pixels/second), with gentle acceleration and braking.
-      // Duration grows with the page instead of rushing longer mobile layouts.
+      if (Math.abs(distance) < 2) {
+        window.scrollTo({ top: destination, behavior: "instant" });
+        nextPass();
+        return;
+      }
+      // Baja despacio para leer y vuelve al inicio más rápido, siempre con frenado suave.
+      // La duración se adapta al largo de la página también en celulares.
       const ramp = 1.4;
-      const duration = Math.max(4, Math.abs(distance) / 140 + ramp);
+      const pixelsPerSecond = direction > 0 ? 140 : 420;
+      const duration = Math.max(4, Math.abs(distance) / pixelsPerSecond + ramp);
       const speed = Math.abs(distance) / (duration - ramp);
       const rampDistance = (seconds) => speed * (seconds / 2 - ramp * Math.sin(Math.PI * seconds / ramp) / (2 * Math.PI));
       let started = null;
@@ -439,7 +455,7 @@
         else travelled = speed * (elapsed - ramp / 2);
         window.scrollTo({ top: start + Math.sign(distance) * travelled, behavior: "instant" });
         if (elapsed < duration) frame = requestAnimationFrame(step);
-        else { frame = null; cleanup(); }
+        else nextPass();
       }
       frame = requestAnimationFrame(step);
     }
@@ -604,8 +620,26 @@
   const lightboxImg = document.getElementById("lightbox-img");
   const closeBtn = document.getElementById("lightbox-close");
 
-  if (!galleryImages.length || !lightbox) return;
+  if (!galleryImages.length || !lightbox || !lightboxImg || !closeBtn) return;
   let previousFocus = null;
+  let activeImage = null;
+
+  function sizeLightboxImage() {
+    if (!activeImage) return;
+    const rotation = Number(activeImage.closest(".gallery-item").dataset.rotation || 0);
+    const rotated = Math.abs(rotation) % 180 === 90;
+    const width = activeImage.naturalWidth || Number(activeImage.getAttribute("width"));
+    const height = activeImage.naturalHeight || Number(activeImage.getAttribute("height"));
+    // Calcula el espacio después del giro para que la foto completa quepa también en celular.
+    const scale = Math.min(
+      (window.innerWidth - 48) / (rotated ? height : width),
+      (window.innerHeight - 120) / (rotated ? width : height),
+      1
+    );
+    lightboxImg.style.width = `${width * scale}px`;
+    lightboxImg.style.height = `${height * scale}px`;
+    lightboxImg.style.setProperty("--photo-rotation", `${rotation}deg`);
+  }
 
   galleryImages.forEach((img) => {
     const item = img.closest(".gallery-item");
@@ -614,8 +648,11 @@
     item.setAttribute("aria-label", `Ampliar ${img.alt}`);
     function openLightbox() {
       previousFocus = item;
+      activeImage = img;
+      sizeLightboxImage();
       lightboxImg.src = img.src;
       lightboxImg.alt = img.alt;
+      lightboxImg.style.setProperty("--photo-filter", getComputedStyle(item).getPropertyValue("--photo-filter").trim() || "none");
       lightbox.classList.add("active");
       document.body.classList.add("lightbox-open");
       closeBtn.focus();
@@ -632,11 +669,13 @@
   function closeLightbox() {
     lightbox.classList.remove("active");
     document.body.classList.remove("lightbox-open");
-    lightboxImg.src = "";
+    lightboxImg.removeAttribute("src");
+    activeImage = null;
     previousFocus?.focus();
   }
 
   closeBtn.addEventListener("click", closeLightbox);
+  window.addEventListener("resize", sizeLightboxImage);
 
   lightbox.addEventListener("click", (e) => {
     if (e.target === lightbox) closeLightbox();
