@@ -708,6 +708,7 @@ body {
 .gallery-item::before {
   content: "";
   position: absolute;
+  z-index: 0;
   inset: -24px;
   background-image: var(--photo-background);
   background-position: var(--photo-position, center);
@@ -717,8 +718,14 @@ body {
   pointer-events: none;
 }
 
+/* Mantiene preparados solo los fondos cercanos durante el desplazamiento. */
+.gallery-item.is-near-viewport::before {
+  will-change: transform;
+}
+
 .gallery-media {
   position: absolute;
+  z-index: 1;
   inset: 0;
   display: block;
 }

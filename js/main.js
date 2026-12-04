@@ -624,12 +624,21 @@
   let previousFocus = null;
   let activeImage = null;
 
+  // Prepara los fondos próximos a entrar en pantalla y libera los que ya quedaron lejos.
+  if ("IntersectionObserver" in window) {
+    const nearbyPhotos = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => entry.target.classList.toggle("is-near-viewport", entry.isIntersecting));
+    }, { rootMargin: "160px 0px" });
+    galleryImages.forEach((img) => nearbyPhotos.observe(img.closest(".gallery-item")));
+  }
+
   function sizeLightboxImage() {
     if (!activeImage) return;
     const rotation = Number(activeImage.closest(".gallery-item").dataset.rotation || 0);
     const rotated = Math.abs(rotation) % 180 === 90;
-    const width = activeImage.naturalWidth || Number(activeImage.getAttribute("width"));
-    const height = activeImage.naturalHeight || Number(activeImage.getAttribute("height"));
+    // El visor siempre usa las dimensiones originales, aunque la galería cargue una miniatura.
+    const width = Number(activeImage.getAttribute("width")) || activeImage.naturalWidth;
+    const height = Number(activeImage.getAttribute("height")) || activeImage.naturalHeight;
     // Calcula el espacio después del giro para que la foto completa quepa también en celular.
     const scale = Math.min(
       (window.innerWidth - 48) / (rotated ? height : width),
@@ -650,12 +659,29 @@
       previousFocus = item;
       activeImage = img;
       sizeLightboxImage();
-      lightboxImg.src = img.src;
+      // Muestra la miniatura de inmediato y cambia al original cuando termina de decodificarse.
+      const fullSizeSrc = img.src;
+      lightboxImg.src = img.currentSrc || fullSizeSrc;
       lightboxImg.alt = img.alt;
       lightboxImg.style.setProperty("--photo-filter", getComputedStyle(item).getPropertyValue("--photo-filter").trim() || "none");
       lightbox.classList.add("active");
       document.body.classList.add("lightbox-open");
       closeBtn.focus();
+
+      if (lightboxImg.src !== fullSizeSrc) {
+        const fullImage = new Image();
+        fullImage.decoding = "async";
+        const showOriginal = () => {
+          if (activeImage === img && lightbox.classList.contains("active")) lightboxImg.src = fullSizeSrc;
+        };
+        if (typeof fullImage.decode === "function") {
+          fullImage.src = fullSizeSrc;
+          fullImage.decode().then(showOriginal).catch(() => {});
+        } else {
+          fullImage.onload = showOriginal;
+          fullImage.src = fullSizeSrc;
+        }
+      }
     }
     item.addEventListener("click", openLightbox);
     item.addEventListener("keydown", (event) => {
