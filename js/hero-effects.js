@@ -36,9 +36,20 @@
       uniform float strength;
       uniform float time;
       void main() {
+        // Outside the pointer's influence, the artwork is unchanged.
+        if (strength == 0.) {
+          vec4 color = texture2D(artwork, uv);
+          gl_FragColor = vec4(color.rgb * color.a, color.a);
+          return;
+        }
         vec2 delta = uv - pointer;
         vec2 metric = delta * vec2(aspect, 1.);
         float distance = length(metric);
+        if (distance >= .46) {
+          vec4 color = texture2D(artwork, uv);
+          gl_FragColor = vec4(color.rgb * color.a, color.a);
+          return;
+        }
         float influence = 1. - smoothstep(0., .46, distance);
         influence = pow(influence, 1.35);
         vec2 direction = metric / max(distance, .001);
@@ -93,6 +104,11 @@
   let x = .5, y = .5, targetX = .5, targetY = .5;
   let visible = true;
   let lost = false;
+  let resizeFrame = 0;
+  let pointerX = 0, pointerY = 0, pointerDirty = false;
+  let titleWidth = 0, titleHeight = 0;
+  let warpActive = false;
+  let displacementScale = '0';
   const titleElement = hero.querySelector('.hero-title');
   // Title glitch uses hard horizontal scanlines, independent of the liquid background.
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -116,8 +132,8 @@
     const step = Math.floor(clock * 15);
     if (step === glitchStep) return;
     glitchStep = step;
-    const width = titleElement.offsetWidth;
-    const height = titleElement.offsetHeight;
+    const width = titleWidth;
+    const height = titleHeight;
     // One solid value per band moves that entire slice sideways without bending it.
     let bands = '';
     for (let row = 0; row < height; row += 2) {
@@ -125,20 +141,26 @@
       const value = Math.round((noise - Math.floor(noise)) * 255);
       bands += `<rect y="${row}" width="${width}" height="2" fill="rgb(${value},127.5,128)"/>`;
     }
-    scanlines.setAttribute('x', '0');
-    scanlines.setAttribute('y', '0');
-    scanlines.setAttribute('width', `${width}px`);
-    scanlines.setAttribute('height', `${height}px`);
     scanlines.setAttribute('href', 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${bands}</svg>`));
   }
 
-  function resize() {
+  function resize(force = false) {
     const bounds = hero.getBoundingClientRect();
     if (!bounds.width || !bounds.height || lost) return;
-    glitchStep = -1;
     const scale = Math.min(devicePixelRatio || 1, fine.matches ? 1.5 : 1, 1920 / bounds.width);
-    canvas.width = art.width = Math.round(bounds.width * scale);
-    canvas.height = art.height = Math.round(bounds.height * scale);
+    const nextWidth = Math.round(bounds.width * scale);
+    const nextHeight = Math.round(bounds.height * scale);
+    if (!force && nextWidth === art.width && nextHeight === art.height) return;
+    // Read layout before updating the SVG filter or canvas dimensions.
+    titleWidth = titleElement.offsetWidth;
+    titleHeight = titleElement.offsetHeight;
+    glitchStep = -1;
+    scanlines.setAttribute('x', '0');
+    scanlines.setAttribute('y', '0');
+    scanlines.setAttribute('width', `${titleWidth}px`);
+    scanlines.setAttribute('height', `${titleHeight}px`);
+    canvas.width = art.width = nextWidth;
+    canvas.height = art.height = nextHeight;
     const w = art.width, h = art.height;
     aspect = w / h;
     ctx.clearRect(0, 0, w, h);
@@ -159,7 +181,7 @@
       ctx.lineWidth = scale * 1.1;
       ctx.stroke();
     }
-    const title = hero.querySelector('.hero-title').textContent;
+    const title = titleElement.textContent;
     ctx.font = `700 ${w * .15}px "Playfair Display", serif`;
     const measured = ctx.measureText(title).width;
     ctx.font = `700 ${w * .15 * Math.min(1, w * .94 / measured)}px "Playfair Display", serif`;
@@ -168,27 +190,41 @@
     ctx.fillStyle = 'rgba(185,180,207,0.24)';
     ctx.fillText(title, cx, h * .36);
     gl.viewport(0, 0, w, h);
+    gl.uniform1f(uniforms.aspect, aspect);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, art);
     render();
   }
+  function scheduleResize() {
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      resize();
+    });
+  }
   function allowed() {
     return !lost && visible && !document.hidden && hero.classList.contains('active');
   }
-  function render() {
+  function render(drawArtwork = true) {
     if (lost) return;
     const warp = reduced.matches ? 0 : titleStrength;
-    if (warp > .002) {
-      titleElement.style.filter = 'url(#title-pointer-warp) drop-shadow(0 0 18px rgba(212,175,55,.45))';
-      updateScanlines();
-      displacement.setAttribute('scale', String(26 * warp));
-    } else {
-      titleElement.style.removeProperty('filter');
-      displacement.setAttribute('scale', '0');
+    const nextWarpActive = warp > .002;
+    if (nextWarpActive !== warpActive) {
+      warpActive = nextWarpActive;
+      if (warpActive) titleElement.style.filter = 'url(#title-pointer-warp) drop-shadow(0 0 18px rgba(212,175,55,.45))';
+      else titleElement.style.removeProperty('filter');
     }
+    if (warpActive) {
+      updateScanlines();
+    }
+    const nextScale = warpActive ? String(26 * warp) : '0';
+    if (nextScale !== displacementScale) {
+      displacementScale = nextScale;
+      displacement.setAttribute('scale', nextScale);
+    }
+    if (!drawArtwork) return;
     gl.uniform2f(uniforms.pointer, x, y);
     gl.uniform2f(uniforms.velocity, targetX - x, targetY - y);
-    gl.uniform1f(uniforms.aspect, aspect);
     gl.uniform1f(uniforms.strength, reduced.matches ? 0 : strength);
     gl.uniform1f(uniforms.time, clock);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -196,6 +232,18 @@
   function tick(now) {
     frame = 0;
     if (!allowed() || reduced.matches) return;
+    // Pointer events may arrive several times between frames. Measure only the latest.
+    if (pointerDirty) {
+      pointerDirty = false;
+      const rect = hero.getBoundingClientRect();
+      const titleBounds = titleElement.getBoundingClientRect();
+      targetX = (pointerX - rect.left) / rect.width;
+      targetY = 1 - (pointerY - rect.top) / rect.height;
+      targetStrength = 1;
+      const dx = Math.max(titleBounds.left - pointerX, 0, pointerX - titleBounds.right);
+      const dy = Math.max(titleBounds.top - pointerY, 0, pointerY - titleBounds.bottom);
+      targetTitleStrength = Math.max(0, 1 - Math.hypot(dx, dy) / 110);
+    }
     const dt = Math.min((now - (last || now)) / 1000, .05);
     last = now;
     clock += dt;
@@ -215,20 +263,16 @@
     }
   }
   function reset() {
+    pointerDirty = false;
     targetStrength = 0;
     targetTitleStrength = 0;
     wake();
   }
   hero.addEventListener('pointermove', event => {
     if (!fine.matches || event.pointerType === 'touch' || reduced.matches) return;
-    const rect = hero.getBoundingClientRect();
-    targetX = (event.clientX - rect.left) / rect.width;
-    targetY = 1 - (event.clientY - rect.top) / rect.height;
-    targetStrength = 1;
-    const titleBounds = titleElement.getBoundingClientRect();
-    const dx = Math.max(titleBounds.left - event.clientX, 0, event.clientX - titleBounds.right);
-    const dy = Math.max(titleBounds.top - event.clientY, 0, event.clientY - titleBounds.bottom);
-    targetTitleStrength = Math.max(0, 1 - Math.hypot(dx, dy) / 110);
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    pointerDirty = true;
     wake();
   }, { passive: true });
   hero.addEventListener('pointerleave', reset);
@@ -240,7 +284,8 @@
       last = 0;
       strength = targetStrength = 0;
       titleStrength = targetTitleStrength = 0;
-      render();
+      pointerDirty = false;
+      render(allowed());
     }
   }
   document.addEventListener('visibilitychange', sync);
@@ -250,8 +295,8 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => { visible = entries[0].isIntersecting; sync(); }).observe(hero);
   }
-  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(hero);
-  else window.addEventListener('resize', resize);
+  if ('ResizeObserver' in window) new ResizeObserver(scheduleResize).observe(hero);
+  window.addEventListener('resize', scheduleResize, { passive: true });
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     lost = true;
@@ -260,5 +305,5 @@
     canvas.style.visibility = 'hidden';
   });
   resize();
-  document.fonts?.ready.then(resize);
+  document.fonts?.ready.then(() => resize(true));
 })();

@@ -6,7 +6,10 @@
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const panelInicio = document.getElementById("panel-inicio");
+  const panelDatos = document.getElementById("panel-datos");
   let fireworkTimer = null;
+  let resizeFrame = null;
   let width, height;
   let ambientParticles = [];
   let confettiInicio = [[], [], []]; // multicolor, solo en la portada
@@ -14,7 +17,7 @@
   let fireworks = [];
 
   // En pantallas chicas (celulares) bajamos la densidad de todo para que rinda mejor
-  const isSmallScreen = window.innerWidth < 640;
+  let isSmallScreen = window.innerWidth < 640;
 
   const PALETTE = [
     "212, 175, 55",  // dorado
@@ -45,8 +48,13 @@
   ];
 
   function resize() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
+    const nextWidth = window.innerWidth;
+    const nextHeight = window.innerHeight;
+    if (width === nextWidth && height === nextHeight) return false;
+    width = canvas.width = nextWidth;
+    height = canvas.height = nextHeight;
+    isSmallScreen = width < 640;
+    return true;
   }
 
   // ----- Estrellitas de fondo (ambiente, en toda la página) -----
@@ -65,6 +73,7 @@
   }
 
   function drawAmbient() {
+    ctx.fillStyle = "rgb(244, 228, 166)";
     for (const p of ambientParticles) {
       p.twinklePhase += p.twinkleSpeed;
       const twinkle = (Math.sin(p.twinklePhase) + 1) / 2;
@@ -72,7 +81,7 @@
 
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(244, 228, 166, ${alpha})`;
+      ctx.globalAlpha = alpha;
       ctx.fill();
 
       p.y -= p.speedY;
@@ -81,6 +90,7 @@
         p.x = Math.random() * width;
       }
     }
+    ctx.globalAlpha = 1;
   }
 
   // ----- Confeti con profundidad (sin blur real, solo tamaño/velocidad/opacidad) -----
@@ -106,6 +116,10 @@
           rotationSpeed: (Math.random() - 0.5) * 0.06,
         });
       }
+      // El color y la opacidad de cada pieza no cambian durante su animación.
+      layers[li].forEach((c) => {
+        c.fillStyle = `rgba(${c.color}, ${c.alpha})`;
+      });
     });
 
     return layers;
@@ -120,12 +134,11 @@
     // Se dibuja de atrás hacia adelante: lejos → medio → cerca (sin ctx.filter)
     for (let li = 0; li < layers.length; li++) {
       for (const c of layers[li]) {
-        ctx.save();
-        ctx.translate(c.x, c.y);
-        ctx.rotate(c.rotation);
-        ctx.fillStyle = `rgba(${c.color}, ${c.alpha})`;
+        const cosine = Math.cos(c.rotation);
+        const sine = Math.sin(c.rotation);
+        ctx.setTransform(cosine, sine, -sine, cosine, c.x, c.y);
+        ctx.fillStyle = c.fillStyle;
         ctx.fillRect(-c.width / 2, -c.height / 2, c.width, c.height);
-        ctx.restore();
 
         c.swingPhase += c.swingSpeed;
         c.x += Math.sin(c.swingPhase) * 0.7;
@@ -138,12 +151,10 @@
         }
       }
     }
+    ctx.resetTransform();
   }
 
   function drawConfetti() {
-    const panelInicio = document.getElementById("panel-inicio");
-    const panelDatos = document.getElementById("panel-datos");
-
     if (panelInicio && panelInicio.classList.contains("active")) {
       drawConfettiLayers(confettiInicio); // multicolor
     } else if (panelDatos && panelDatos.classList.contains("active")) {
@@ -192,7 +203,7 @@
         vy: Math.sin(angle) * speed,
         alpha: 1,
         radius: (fw.small ? 1.3 : 2) + Math.random() * (fw.small ? 1 : 1.8),
-        color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
+        color: `rgb(${PALETTE[Math.floor(Math.random() * PALETTE.length)]})`,
       });
     }
     fw.exploded = true;
@@ -203,6 +214,7 @@
       const fw = fireworks[f];
 
       if (!fw.exploded) {
+        ctx.globalAlpha = 1;
         fw.trail.push({ x: fw.x, y: fw.y, alpha: 1 });
         if (fw.trail.length > 10) fw.trail.shift();
 
@@ -233,18 +245,20 @@
           // Halo suave (sin shadowBlur): círculo grande y tenue detrás...
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius * 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${p.color}, ${p.alpha * 0.22})`;
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.alpha * 0.22;
           ctx.fill();
 
           // ...y el núcleo brillante encima. Mismo efecto visual, sin el costo de shadowBlur.
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
+          ctx.globalAlpha = p.alpha;
           ctx.fill();
         }
         if (!alive) fireworks.splice(f, 1);
       }
     }
+    ctx.globalAlpha = 1;
   }
 
   let animationId = null;
@@ -285,9 +299,13 @@
   motionPreference.addEventListener("change", syncAnimation);
 
   window.addEventListener("resize", () => {
-    resize();
-    createAmbientParticles();
-    createConfetti();
+    if (resizeFrame !== null) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = null;
+      if (!resize()) return;
+      createAmbientParticles();
+      createConfetti();
+    });
   });
 
   init();
@@ -542,15 +560,17 @@
     return String(num).padStart(2, "0");
   }
 
+  function setNumber(element, value) {
+    const text = pad(value);
+    if (element.textContent !== text) element.textContent = text;
+  }
+
   function updateCountdown() {
-    const now = new Date().getTime();
+    const now = Date.now();
     const distance = eventDate - now;
 
     if (distance <= 0) {
-      daysEl.textContent = "00";
-      hoursEl.textContent = "00";
-      minutesEl.textContent = "00";
-      secondsEl.textContent = "00";
+      [daysEl, hoursEl, minutesEl, secondsEl].forEach((element) => setNumber(element, 0));
       clearInterval(timer);
       return;
     }
@@ -560,14 +580,21 @@
     const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
     const seconds = Math.floor((distance % (1000 * 60)) / 1000);
 
-    daysEl.textContent = pad(days);
-    hoursEl.textContent = pad(hours);
-    minutesEl.textContent = pad(minutes);
-    secondsEl.textContent = pad(seconds);
+    setNumber(daysEl, days);
+    setNumber(hoursEl, hours);
+    setNumber(minutesEl, minutes);
+    setNumber(secondsEl, seconds);
   }
 
-  const timer = setInterval(updateCountdown, 1000);
-  updateCountdown();
+  let timer = null;
+  function syncCountdown() {
+    clearInterval(timer);
+    if (document.hidden) return;
+    timer = setInterval(updateCountdown, 1000);
+    updateCountdown();
+  }
+  document.addEventListener("visibilitychange", syncCountdown);
+  syncCountdown();
 })();
 
 // ===== Galería: abrir foto en grande (lightbox) =====
@@ -726,8 +753,8 @@
 // ===== Inclinación 3D sutil para tarjetas (solo escritorio) =====
 (function () {
   const supportsFinePointer = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 769px)").matches;
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!supportsFinePointer || prefersReducedMotion) return;
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (!supportsFinePointer) return;
 
   document.querySelectorAll(".tilt-card").forEach((card) => {
     let animationFrame = null;
@@ -746,7 +773,7 @@
     }
 
     card.addEventListener("pointermove", (event) => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (motionPreference.matches) return;
       pointerX = event.clientX;
       pointerY = event.clientY;
       if (!animationFrame) animationFrame = requestAnimationFrame(updateTilt);
